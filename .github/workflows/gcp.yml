@@ -23,8 +23,10 @@ jobs:
           workload_identity_provider: 'projects/383940814198/locations/global/workloadIdentityPools/github-pool/providers/github'
           service_account: 'github-connection@event-driven-media-pipeline.iam.gserviceaccount.com'
       
-      #- name: 'Set up Cloud SDK'
-      #  uses: 'google-github-actions/setup-gcloud@v3'
+      - name: 'Set up Cloud SDK'
+        uses: 'google-github-actions/setup-gcloud@v3'
+        with:
+          skip_install: true
 
       - name: 'configure-docker '
         run: 'gcloud auth configure-docker europe-west1-docker.pkg.dev --quiet'
