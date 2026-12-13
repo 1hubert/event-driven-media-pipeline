@@ -2,9 +2,10 @@ name: GCP
 
 on:
   push:
+    branches: [main]
 
 jobs:
-  build:
+  testingtesting123:
     # Allow the job to fetch a GitHub ID token
     permissions:
       id-token: write
