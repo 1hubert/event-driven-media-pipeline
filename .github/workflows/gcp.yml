@@ -5,7 +5,7 @@ on:
     branches: [main]
 
 jobs:
-  testingtesting123:
+  deploy-to-gcp:
     # Allow the job to fetch a GitHub ID token
     permissions:
       id-token: write
@@ -22,3 +22,9 @@ jobs:
         with:
           workload_identity_provider: 'projects/383940814198/locations/global/workloadIdentityPools/github-pool/providers/github'
           service_account: 'github-connection@event-driven-media-pipeline.iam.gserviceaccount.com'
+      
+      - name: 'Set up Cloud SDK'
+        uses: 'google-github-actions/setup-gcloud@v3'
+
+      - name: 'Use gcloud CLI'
+        run: 'gcloud info'
