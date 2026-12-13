@@ -29,7 +29,7 @@ jobs:
           skip_install: true
 
       - name: 'set account'
-        run: 'gcloud set account github-connection@event-driven-media-pipeline.iam.gserviceaccount.com'
+        run: 'gcloud config set account github-connection@event-driven-media-pipeline.iam.gserviceaccount.com'
         
       - name: 'configure-docker '
         run: 'gcloud auth configure-docker europe-west1-docker.pkg.dev --quiet'
