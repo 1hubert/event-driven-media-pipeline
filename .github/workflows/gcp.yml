@@ -27,4 +27,4 @@ jobs:
       #  uses: 'google-github-actions/setup-gcloud@v3'
 
       - name: 'Use gcloud CLI'
-        run: '/usr/lib/google-cloud-sdk/bin/gcloud info'
+        run: 'gcloud info'
