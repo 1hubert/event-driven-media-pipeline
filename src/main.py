@@ -2,6 +2,7 @@ import requests
 from time import sleep
 from google import genai
 from google.genai import types
+from pydantic import BaseModel
 
 MAX_RETRY_COUNT = 3
 DESIRED_STORY_COUNT = 5
@@ -57,6 +58,28 @@ def fetch_stories():
             story_count += 1
             if story_count >= DESIRED_STORY_COUNT:
                 break
+class Recipe(BaseModel):
+    recipe_name: str
+    ingredients: list[str]
+
+def test_json():
+    client = genai.Client(
+        vertexai=True,
+        project='event-driven-media-pipeline',
+        location='global'
+    )
+
+    interaction = client.interactions.create(
+        model='gemini-3.8-flash',
+        input='Give me a simple cookie recipe.',
+        response_format={
+            'type': 'text',
+            'mime_type': 'application/json',
+            'schema': Recipe.model_json_schema(),
+        },
+    )
+    recipe = Recipe.model_validate_json(interaction.output_text)
+    print(recipe.recipe_name, recipe.ingredients)
 
 def summarize_stories():
     with open('top_stories.txt', 'r') as f:
@@ -70,13 +93,14 @@ def summarize_stories():
 
     interaction = client.interactions.create(
         model='gemini-3.8-flash',
-        input=f'Summarize todays top HackerNews stories in three sentences. Stories:\n{stories}'
+        input=f"Summarize today's top HackerNews stories in three sentences. Stories:\n{stories}"
     )
     print(interaction.output_text)
 
 def main():
-    fetch_stories()
-    summarize_stories()
+    # fetch_stories()
+    # summarize_stories()
+    test_json()
 
 if __name__ == '__main__':
     main()
