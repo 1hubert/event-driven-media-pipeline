@@ -1,5 +1,0 @@
-[Skydive](https://openai.com/index/meet-skydive/)
-[DeepSeek-v4.1-Flash-1214](https://api-docs.deepseek.com/zh-cn/updates/)
-[Gemini Agent](https://gemini.google/overview/agent/)
-[No home](https://ethanmarcotte.com/wrote/no-home/)
-[I cut GTA Online loading times by 70% (2021)](https://nee.lv/2021/02/28/How-I-cut-GTA-Online-loading-times-by-70/)
