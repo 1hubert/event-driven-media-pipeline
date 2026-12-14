@@ -41,3 +41,6 @@ jobs:
       
       - name: 'push the docker image'
         run: 'docker push europe-west1-docker.pkg.dev/event-driven-media-pipeline/event-driven-media-pipeline/hello-worker:${{ github.sha }}' 
+
+      - name: 'update cloud run job'
+        run: 'gcloud run jobs update hello-worker --image europe-west1-docker.pkg.dev/event-driven-media-pipeline/event-driven-media-pipeline/hello-worker:${{ github.sha }} --region europe-west1'
