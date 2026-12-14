@@ -85,7 +85,16 @@ def summarize_stories():
             'schema': Summary.model_json_schema(),
         }
     )
-    print(interaction.output_text)
+    summary = Summary.model_validate_json(interaction.output_text)
+    print(summary.story1_summary)
+    print(summary.story2_summary)
+    print(summary.story3_summary)
+    print(summary.story4_summary)
+    print(summary.story5_summary)
+    print('summary type: ', type(summary))
+    print('interaction type: ', type(interaction))
+    print('interaction.output_text type: ', type(interaction.output_text))
+
 
 def main():
     fetch_stories()
