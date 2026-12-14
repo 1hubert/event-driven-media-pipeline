@@ -1,11 +1,16 @@
-import requests
+import json
 from time import sleep
+
+import requests
 from google import genai
 from google.genai import types
 from pydantic import BaseModel
+from google.cloud import storage
 
 MAX_RETRY_COUNT = 3
 DESIRED_STORY_COUNT = 5
+
+BUCKET_NAME = 'event-driven-media-pipeline'
 
 def get_url(url):
     try:
@@ -85,20 +90,48 @@ def summarize_stories():
             'schema': Summary.model_json_schema(),
         }
     )
-    summary = Summary.model_validate_json(interaction.output_text)
-    print(summary.story1_summary)
-    print(summary.story2_summary)
-    print(summary.story3_summary)
-    print(summary.story4_summary)
-    print(summary.story5_summary)
-    print('summary type: ', type(summary))
-    print('interaction type: ', type(interaction))
-    print('interaction.output_text type: ', type(interaction.output_text))
+
+    data = json.loads(interaction.output_text)
+
+    with open("output.json", "w", encoding="utf-8") as file:
+        json.dump(data, file, indent=4, ensure_ascii=False)
+
+def upload_blob(bucket_name, source_file_name, destination_blob_name):
+    """Uploads a file to the bucket."""
+    # The ID of your GCS bucket
+    # bucket_name = "your-bucket-name"
+    # The path to your file to upload
+    # source_file_name = "local/path/to/file"
+    # The ID of your GCS object
+    # destination_blob_name = "storage-object-name"
+
+    storage_client = storage.Client()
+    bucket = storage_client.bucket(bucket_name)
+    blob = bucket.blob(destination_blob_name)
+
+    # Optional: set a generation-match precondition to avoid potential race conditions
+    # and data corruptions. The request to upload is aborted if the object's
+    # generation number does not match your precondition. For a destination
+    # object that does not yet exist, set the if_generation_match precondition to 0.
+    # If the destination object already exists in your bucket, set instead a
+    # generation-match precondition using its generation number.
+    generation_match_precondition = 0
+
+    blob.upload_from_filename(source_file_name, if_generation_match=generation_match_precondition)
+
+    print(
+        f"File {source_file_name} uploaded to {destination_blob_name}."
+    )
 
 
 def main():
     fetch_stories()
     summarize_stories()
+    upload_blob(
+        bucket_name=BUCKET_NAME,
+        source_file_name='./output.json',
+        destination_blob_name='output'
+    )
 
 if __name__ == '__main__':
     main()
