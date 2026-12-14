@@ -1,3 +1,3 @@
 FROM python:alpine
 
-CMD ["python", "-c", "print('Hello from Docker!')"]
+CMD ["python", "-c", "print('Hello from automatically-deployed Docker!')"]
