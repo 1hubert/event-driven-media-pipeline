@@ -1,7 +1,7 @@
 import requests
 from time import sleep
 from google import genai
-from google.genai.types import HttpOptions
+from google.genai import types
 
 MAX_RETRY_COUNT = 3
 DESIRED_STORY_COUNT = 5
@@ -62,13 +62,28 @@ def summarize_stories():
     client = genai.Client(
         vertexai=True,
         project='event-driven-media-pipeline',
-        location='europe-west1',
-        http_options=HttpOptions(api_version="v1")
+        location='global'
     )
+
     response = client.models.generate_content(
-        model='gemini-2.5-flash', contents='Why is the sky blue?'
+        model='gemini-3.8-flash-tts',
+        contents='Give me a cheerful greeting.',
+        config=types.GenerateContentConfig(
+            response_modalities=['AUDIO'],
+            speech_config=types.SpeechConfig(
+                voice_config=types.VoiceConfig(
+                    prebuilt_voice_config=types.PrebuiltVoiceConfig(
+                        voice_name='Aoede'
+                    )
+                )
+            ),
+        ),
     )
-    print(response.text)
+
+    for part in response.parts:
+        if part.inline_data:
+            with open('greeting.wav', 'wb') as f:
+                f.write(part.inline_data.data)
 
 def main():
     # fetch_stories()
