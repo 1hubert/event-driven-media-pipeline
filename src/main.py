@@ -59,34 +59,23 @@ def fetch_stories():
                 break
 
 def summarize_stories():
+    with open('top_stories.txt', 'r') as f:
+        stories = f.read()
+
     client = genai.Client(
         vertexai=True,
         project='event-driven-media-pipeline',
         location='global'
     )
 
-    response = client.models.generate_content(
-        model='gemini-3.8-flash-tts',
-        contents='Give me a cheerful greeting.',
-        config=types.GenerateContentConfig(
-            response_modalities=['AUDIO'],
-            speech_config=types.SpeechConfig(
-                voice_config=types.VoiceConfig(
-                    prebuilt_voice_config=types.PrebuiltVoiceConfig(
-                        voice_name='Aoede'
-                    )
-                )
-            ),
-        ),
+    interaction = client.interactions.create(
+        model='gemini-3.8-flash',
+        input=f'Summarize todays top HackerNews stories in three sentences. Stories:\n{stories}'
     )
-
-    for part in response.parts:
-        if part.inline_data:
-            with open('greeting.wav', 'wb') as f:
-                f.write(part.inline_data.data)
+    print(interaction.output_text)
 
 def main():
-    # fetch_stories()
+    fetch_stories()
     summarize_stories()
 
 if __name__ == '__main__':
