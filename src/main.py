@@ -58,30 +58,15 @@ def fetch_stories():
             story_count += 1
             if story_count >= DESIRED_STORY_COUNT:
                 break
-class Recipe(BaseModel):
-    recipe_name: str
-    ingredients: list[str]
-
-def test_json():
-    client = genai.Client(
-        vertexai=True,
-        project='event-driven-media-pipeline',
-        location='global'
-    )
-
-    interaction = client.interactions.create(
-        model='gemini-3.8-flash',
-        input='Give me a simple cookie recipe.',
-        response_format={
-            'type': 'text',
-            'mime_type': 'application/json',
-            'schema': Recipe.model_json_schema(),
-        },
-    )
-    recipe = Recipe.model_validate_json(interaction.output_text)
-    print(recipe.recipe_name, recipe.ingredients)
 
 def summarize_stories():
+    class Summary(BaseModel):
+        story1_summary: str
+        story2_summary: str
+        story3_summary: str
+        story4_summary: str
+        story5_summary: str
+
     with open('top_stories.txt', 'r') as f:
         stories = f.read()
 
@@ -93,14 +78,18 @@ def summarize_stories():
 
     interaction = client.interactions.create(
         model='gemini-3.8-flash',
-        input=f"Summarize today's top HackerNews stories in three sentences. Stories:\n{stories}"
+        input=f"Summarize each story from today's top HackerNews stories. One sentence per story. Stories:\n{stories}",
+        response_format={
+            'type': 'text',
+            'mime_type': 'application/json',
+            'schema': Summary.model_json_schema(),
+        }
     )
     print(interaction.output_text)
 
 def main():
-    # fetch_stories()
-    # summarize_stories()
-    test_json()
+    fetch_stories()
+    summarize_stories()
 
 if __name__ == '__main__':
     main()
