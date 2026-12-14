@@ -37,7 +37,7 @@ jobs:
         run: 'cat ~/.docker/config.json'
       
       - name: 'build a docker image'
-        run: 'docker build -t europe-west1-docker.pkg.dev/event-driven-media-pipeline/event-driven-media-pipeline/hello-worker:latest /home/runner/work/event-driven-media-pipeline/event-driven-media-pipeline'
+        run: 'docker build -t europe-west1-docker.pkg.dev/event-driven-media-pipeline/event-driven-media-pipeline/hello-worker${{ github.sha }} /home/runner/work/event-driven-media-pipeline/event-driven-media-pipeline'
       
       - name: 'push the docker image'
-        run: 'docker push europe-west1-docker.pkg.dev/event-driven-media-pipeline/event-driven-media-pipeline/hello-worker:latest' 
+        run: 'docker push europe-west1-docker.pkg.dev/event-driven-media-pipeline/event-driven-media-pipeline/hello-worker:${{ github.sha }}' 
