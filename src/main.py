@@ -100,8 +100,10 @@ def summarize_stories(stories_string):
     with open("output.json", "w", encoding="utf-8") as file:
         json.dump(data, file, indent=4, ensure_ascii=False)
 
-def upload_blob(bucket_name, source_file_name, destination_blob_name):
-    """Uploads a file to the bucket."""
+def upload_blob_unless_exists(
+    bucket_name, source_file_name, destination_blob_name
+    ):
+    """Uploads a file to the bucket unless it already exists."""
     # The ID of your GCS bucket
     # bucket_name = "your-bucket-name"
     # The path to your file to upload
@@ -119,19 +121,29 @@ def upload_blob(bucket_name, source_file_name, destination_blob_name):
     # object that does not yet exist, set the if_generation_match precondition to 0.
     # If the destination object already exists in your bucket, set instead a
     # generation-match precondition using its generation number.
-    generation_match_precondition = 0
 
-    blob.upload_from_filename(source_file_name, if_generation_match=generation_match_precondition)
-
-    print(
-        f"File {source_file_name} uploaded to {destination_blob_name}."
+    existing_blobs_iterator = storage_client.list_blobs(
+        BUCKET_NAME,
+        match_glob=destination_blob_name
     )
 
+    if len([x for x in existing_blobs_iterator]) == 0:
+
+        blob.upload_from_filename(source_file_name, if_generation_match=0)
+
+        print(
+            f"File {source_file_name} uploaded to {destination_blob_name}."
+        )
+    else:
+        print(
+            f"File {source_file_name} already exists as {destination_blob_name}. Skipping uploading."
+        )
 
 def main():
     stories_string, stories_string_hash = fetch_stories()
-    summarize_stories(stories_string)
-    upload_blob(
+    # summarize_stories(stories_string)
+
+    upload_blob_unless_exists(
         bucket_name=BUCKET_NAME,
         source_file_name='./output.json',
         destination_blob_name=f'output_{stories_string_hash}.json'
