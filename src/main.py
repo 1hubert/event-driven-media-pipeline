@@ -50,7 +50,7 @@ def fetch_stories():
             story_title = story['title']
             if 'Ask HN: ' in story_title:
                 print('HN Discussion detected, skipping to next')
-                pass
+                continue
 
             story_linked_url = story.get('url', None)
 
