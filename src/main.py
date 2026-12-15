@@ -141,7 +141,7 @@ def upload_blob_unless_exists(
 
 def main():
     stories_string, stories_string_hash = fetch_stories()
-    # summarize_stories(stories_string)
+    summarize_stories(stories_string)
 
     upload_blob_unless_exists(
         bucket_name=BUCKET_NAME,
