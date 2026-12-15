@@ -30,10 +30,11 @@ def get_archived_story_ids():
         return []
     else:
         with blob.open("r") as f:
+            print(f'Loaded {ARCHIVE_TXT_FILENAME}')
             return [
                 int(x) for x in f.read().strip().split('\n')
             ]
-        print(f'Loaded {ARCHIVE_TXT_FILENAME}')
+
 
 def get_url(url):
     try:
@@ -60,11 +61,12 @@ def fetch_stories(archived_story_ids):
 
     story_count = 0
     stories_string = ''
+    new_archived_ids = []
     for story_id in top_500_stories:
-        if story_id in archived_story_ids:
+        if story_id in archived_story_ids or story_id in new_archived_ids:
             continue
         else:
-            archived_story_ids.append(story_id)
+            new_archived_ids.append(story_id)
 
         story_url = f'https://hacker-news.firebaseio.com/v0/item/{story_id}.json?print=pretty'
 
@@ -96,8 +98,7 @@ def fetch_stories(archived_story_ids):
 
     return (
         stories_string,
-        sha256(stories_string.encode('utf-8')).hexdigest(),
-        archived_story_ids
+        new_archived_ids
     )
 
 def summarize_stories(stories_string):
@@ -168,14 +169,17 @@ def upload_blob_unless_exists(
             f"File {source_file_name} already exists as {destination_blob_name}. Skipping uploading."
         )
 
-def update_archived_story_ids(stories_ids, file_exists):
+def update_archived_story_ids(archived_ids, new_archived_ids, file_exists):
+    if new_archived_ids == []:
+        print(f'Nothing to update in {ARCHIVE_TXT_FILENAME}')
+
     storage_client = storage.Client()
     bucket = storage_client.bucket(BUCKET_NAME)
     blob = bucket.blob(ARCHIVE_TXT_FILENAME)
 
     with blob.open("w") as f:
-        stories_ids_str = [str(x) for x in stories_ids]
-        f.write('\n'.join(stories_ids_str))
+        archived_ids_str = [str(x) for x in archived_ids + new_archived_ids]
+        f.write('\n'.join(archived_ids_str))
 
     if file_exists:
         print(f'Updated file {ARCHIVE_TXT_FILENAME}')
@@ -184,9 +188,9 @@ def update_archived_story_ids(stories_ids, file_exists):
 
 def main():
     archived_ids = get_archived_story_ids()
-    stories, stories_hash, updated_archived_ids = fetch_stories(archived_ids)
+    stories, new_archived_ids = fetch_stories(archived_ids)
     summarize_stories(stories)
-
+    stories_hash = sha256(stories.encode('utf-8')).hexdigest()
     upload_blob_unless_exists(
         bucket_name=BUCKET_NAME,
         source_file_name='./output.json',
@@ -194,7 +198,8 @@ def main():
     )
 
     update_archived_story_ids(
-        updated_archived_ids,
+        archived_ids,
+        new_archived_ids,
         bool(archived_ids)
     )
 
