@@ -12,6 +12,28 @@ MAX_RETRY_COUNT = 3
 DESIRED_STORY_COUNT = 5
 
 BUCKET_NAME = 'event-driven-media-pipeline'
+ARCHIVE_TXT_FILENAME = 'archived_story_ids.txt'
+
+def get_archived_story_ids():
+    storage_client = storage.Client()
+    bucket = storage_client.bucket(BUCKET_NAME)
+    blob = bucket.blob(ARCHIVE_TXT_FILENAME)
+
+
+    existing_blobs_iterator = storage_client.list_blobs(
+        BUCKET_NAME,
+        match_glob=ARCHIVE_TXT_FILENAME
+    )
+
+    if len([x for x in existing_blobs_iterator]) == 0:
+        print(f'{ARCHIVE_TXT_FILENAME} was not found. Assuming a clean state.')
+        return []
+    else:
+        with blob.open("r") as f:
+            return [
+                int(x) for x in f.read().strip().split('\n')
+            ]
+        print(f'Loaded {ARCHIVE_TXT_FILENAME}')
 
 def get_url(url):
     try:
@@ -31,13 +53,19 @@ def get_url(url):
         print('Error:', e)
         return None
 
-def fetch_stories():
+def fetch_stories(archived_story_ids):
     top_500_stories_url = 'https://hacker-news.firebaseio.com/v0/topstories.json?print=pretty'
 
     top_500_stories = get_url(top_500_stories_url)
+
     story_count = 0
     stories_string = ''
-    for idx, story_id in enumerate(top_500_stories):
+    for story_id in top_500_stories:
+        if story_id in archived_story_ids:
+            continue
+        else:
+            archived_story_ids.append(story_id)
+
         story_url = f'https://hacker-news.firebaseio.com/v0/item/{story_id}.json?print=pretty'
 
         story = get_url(story_url)
@@ -68,7 +96,8 @@ def fetch_stories():
 
     return (
         stories_string,
-        sha256(stories_string.encode('utf-8')).hexdigest()
+        sha256(stories_string.encode('utf-8')).hexdigest(),
+        archived_story_ids
     )
 
 def summarize_stories(stories_string):
@@ -139,14 +168,34 @@ def upload_blob_unless_exists(
             f"File {source_file_name} already exists as {destination_blob_name}. Skipping uploading."
         )
 
+def update_archived_story_ids(stories_ids, file_exists):
+    storage_client = storage.Client()
+    bucket = storage_client.bucket(BUCKET_NAME)
+    blob = bucket.blob(ARCHIVE_TXT_FILENAME)
+
+    with blob.open("w") as f:
+        stories_ids_str = [str(x) for x in stories_ids]
+        f.write('\n'.join(stories_ids_str))
+
+    if file_exists:
+        print(f'Updated file {ARCHIVE_TXT_FILENAME}')
+    else:
+        print(f'Created file {ARCHIVE_TXT_FILENAME}')
+
 def main():
-    stories_string, stories_string_hash = fetch_stories()
-    summarize_stories(stories_string)
+    archived_ids = get_archived_story_ids()
+    stories, stories_hash, updated_archived_ids = fetch_stories(archived_ids)
+    summarize_stories(stories)
 
     upload_blob_unless_exists(
         bucket_name=BUCKET_NAME,
         source_file_name='./output.json',
-        destination_blob_name=f'output_{stories_string_hash}.json'
+        destination_blob_name=f'output_{stories_hash}.json'
+    )
+
+    update_archived_story_ids(
+        updated_archived_ids,
+        bool(archived_ids)
     )
 
 if __name__ == '__main__':
