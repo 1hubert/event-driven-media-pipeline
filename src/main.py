@@ -130,7 +130,7 @@ def main():
     upload_blob(
         bucket_name=BUCKET_NAME,
         source_file_name='./output.json',
-        destination_blob_name='output'
+        destination_blob_name='output.json'
     )
 
 if __name__ == '__main__':
