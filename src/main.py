@@ -1,5 +1,6 @@
 import json
 from time import sleep
+from hashlib import sha256
 
 import requests
 from google import genai
@@ -35,45 +36,46 @@ def fetch_stories():
 
     top_500_stories = get_url(top_500_stories_url)
     story_count = 0
-    with open('top_stories.txt', 'w') as f:
-        for idx, story_id in enumerate(top_500_stories):
-            story_url = f'https://hacker-news.firebaseio.com/v0/item/{story_id}.json?print=pretty'
+    stories_string = ''
+    for idx, story_id in enumerate(top_500_stories):
+        story_url = f'https://hacker-news.firebaseio.com/v0/item/{story_id}.json?print=pretty'
 
+        story = get_url(story_url)
+        retry_count = 0
+        while not story and retry_count < MAX_RETRY_COUNT:
+            retry_count += 1
+            print(f'waiting 1s and retrying ({retry_count}/{MAX_RETRY_COUNT})...')
+            sleep(1)
             story = get_url(story_url)
-            retry_count = 0
-            while not story and retry_count < MAX_RETRY_COUNT:
-                retry_count += 1
-                print(f'waiting 1s and retrying ({retry_count}/{MAX_RETRY_COUNT})...')
-                sleep(1)
-                story = get_url(story_url)
 
-            story_title = story['title']
-            if 'Ask HN: ' in story_title:
-                print('HN Discussion detected, skipping to next')
-                continue
-
-            story_linked_url = story.get('url', None)
-
-            print(f'writing story {idx + 1} to file...')
-            if story_linked_url:
-                f.write(f'[{story_title}]({story_linked_url})\n')
-            else:
-                f.write(f'{story_title}\n')
-
+        story_title = story['title']
+        if 'Ask HN: ' in story_title:
+            print('HN Discussion detected, skipping to next')
+            continue
+        else:
             story_count += 1
-            if story_count >= DESIRED_STORY_COUNT:
-                break
 
-def summarize_stories():
+        story_linked_url = story.get('url', None)
+
+        print(f'Received story {story_count}...')
+        if story_linked_url:
+            stories_string += f'[{story_title}]({story_linked_url})\n'
+        else:
+            stories_string += f'{story_title}\n'
+
+        if story_count >= DESIRED_STORY_COUNT:
+            break
+
+    return stories_string
+
+def summarize_stories(stories_string):
+    '''Returns a hash of interaction.output_text.'''
     class Summary(BaseModel):
         story1_summary: str
         story2_summary: str
         story3_summary: str
         story4_summary: str
         story5_summary: str
-
-    with open('top_stories.txt', 'r') as f:
-        stories = f.read()
 
     client = genai.Client(
         vertexai=True,
@@ -83,7 +85,7 @@ def summarize_stories():
 
     interaction = client.interactions.create(
         model='gemini-3.8-flash',
-        input=f"Summarize each story from today's top HackerNews stories. One sentence per story. Stories:\n{stories}",
+        input=f"Summarize each story from today's top HackerNews stories. One sentence per story. Stories:\n{stories_string}",
         response_format={
             'type': 'text',
             'mime_type': 'application/json',
@@ -95,6 +97,8 @@ def summarize_stories():
 
     with open("output.json", "w", encoding="utf-8") as file:
         json.dump(data, file, indent=4, ensure_ascii=False)
+
+    return sha256(interaction.output_text.encode('utf-8')).hexdigest()
 
 def upload_blob(bucket_name, source_file_name, destination_blob_name):
     """Uploads a file to the bucket."""
@@ -125,12 +129,12 @@ def upload_blob(bucket_name, source_file_name, destination_blob_name):
 
 
 def main():
-    fetch_stories()
-    summarize_stories()
+    stories_string = fetch_stories()
+    output_text_hash = summarize_stories(stories_string)
     upload_blob(
         bucket_name=BUCKET_NAME,
         source_file_name='./output.json',
-        destination_blob_name='output.json'
+        destination_blob_name=f'output_{output_text_hash}.json'
     )
 
 if __name__ == '__main__':
