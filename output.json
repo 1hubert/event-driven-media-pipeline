@@ -1,7 +1,0 @@
-{
-    "story1_summary": "A security researcher publicly disclosed an iOS zero-day exploit dubbed hotd0g after receiving no response from Apple regarding their vulnerability report.",
-    "story2_summary": "Fibmalloc is introduced as a novel general-purpose memory allocator claiming to outperform existing alternatives in execution speed and efficiency.",
-    "story3_summary": "Ruby core developer Aaron Patterson created ZRuby, an experimental project implementing the Ruby programming language in Zig.",
-    "story4_summary": "The Go development team published guidelines and perspectives addressing the influx and quality challenges of AI-generated code contributions.",
-    "story5_summary": "A developer analyzed how importing the official Anthropic and OpenAI Go SDKs caused their compiled binary size to expand by 75 megabytes."
-}
