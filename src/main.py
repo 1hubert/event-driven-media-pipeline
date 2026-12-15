@@ -27,13 +27,14 @@ def get_archived_story_ids():
 
     if len([x for x in existing_blobs_iterator]) == 0:
         print(f'{ARCHIVE_TXT_FILENAME} was not found. Assuming a clean state.')
-        return []
+        return [], 0
     else:
         with blob.open("r") as f:
             print(f'Loaded {ARCHIVE_TXT_FILENAME}')
-            return [
-                int(x) for x in f.read().strip().split('\n')
-            ]
+            return (
+                [int(x) for x in f.read().strip().split('\n')],
+                blob.generation
+            )
 
 
 def get_url(url):
@@ -159,7 +160,7 @@ def upload_blob_unless_exists(
 
     if len([x for x in existing_blobs_iterator]) == 0:
 
-        blob.upload_from_filename(source_file_name, if_generation_match=0)
+        blob.upload_from_filename(source_file_name)
 
         print(
             f"File {source_file_name} uploaded to {destination_blob_name}."
@@ -169,7 +170,7 @@ def upload_blob_unless_exists(
             f"File {source_file_name} already exists as {destination_blob_name}. Skipping uploading."
         )
 
-def update_archived_story_ids(archived_ids, new_archived_ids, file_exists):
+def update_archived_story_ids(archived_ids, new_archived_ids, saved_generation):
     if new_archived_ids == []:
         print(f'Nothing to update in {ARCHIVE_TXT_FILENAME}')
 
@@ -177,17 +178,17 @@ def update_archived_story_ids(archived_ids, new_archived_ids, file_exists):
     bucket = storage_client.bucket(BUCKET_NAME)
     blob = bucket.blob(ARCHIVE_TXT_FILENAME)
 
-    with blob.open("w") as f:
+    with blob.open("w", if_generation_match=saved_generation) as f:
         archived_ids_str = [str(x) for x in archived_ids + new_archived_ids]
         f.write('\n'.join(archived_ids_str))
 
-    if file_exists:
-        print(f'Updated file {ARCHIVE_TXT_FILENAME}')
-    else:
+    if saved_generation == 0:
         print(f'Created file {ARCHIVE_TXT_FILENAME}')
+    else:
+        print(f'Updated file {ARCHIVE_TXT_FILENAME}')
 
 def main():
-    archived_ids = get_archived_story_ids()
+    archived_ids, saved_generation = get_archived_story_ids()
     stories, new_archived_ids = fetch_stories(archived_ids)
     summarize_stories(stories)
     stories_hash = sha256(stories.encode('utf-8')).hexdigest()
@@ -200,7 +201,7 @@ def main():
     update_archived_story_ids(
         archived_ids,
         new_archived_ids,
-        bool(archived_ids)
+        saved_generation
     )
 
 if __name__ == '__main__':
