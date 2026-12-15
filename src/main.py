@@ -66,10 +66,12 @@ def fetch_stories():
         if story_count >= DESIRED_STORY_COUNT:
             break
 
-    return stories_string
+    return (
+        stories_string,
+        sha256(stories_string.encode('utf-8')).hexdigest()
+    )
 
 def summarize_stories(stories_string):
-    '''Returns a hash of interaction.output_text.'''
     class Summary(BaseModel):
         story1_summary: str
         story2_summary: str
@@ -97,8 +99,6 @@ def summarize_stories(stories_string):
 
     with open("output.json", "w", encoding="utf-8") as file:
         json.dump(data, file, indent=4, ensure_ascii=False)
-
-    return sha256(interaction.output_text.encode('utf-8')).hexdigest()
 
 def upload_blob(bucket_name, source_file_name, destination_blob_name):
     """Uploads a file to the bucket."""
@@ -129,12 +129,12 @@ def upload_blob(bucket_name, source_file_name, destination_blob_name):
 
 
 def main():
-    stories_string = fetch_stories()
-    output_text_hash = summarize_stories(stories_string)
+    stories_string, stories_string_hash = fetch_stories()
+    summarize_stories(stories_string)
     upload_blob(
         bucket_name=BUCKET_NAME,
         source_file_name='./output.json',
-        destination_blob_name=f'output_{output_text_hash}.json'
+        destination_blob_name=f'output_{stories_string_hash}.json'
     )
 
 if __name__ == '__main__':

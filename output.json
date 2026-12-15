@@ -1,7 +1,7 @@
 {
-    "story1_summary": "A security researcher publicly released an iOS zero-day exploit after receiving no response from Apple regarding the vulnerability.",
-    "story2_summary": "OpenAI has updated ChatGPT so that Chat, Work, and Codex features now draw from unified usage limits.",
-    "story3_summary": "Fibmalloc is an open-source project introducing a new general-purpose memory allocator claimed to be the fastest available.",
-    "story4_summary": "The article outlines fundamental engineering principles and performance strategies for designing and optimizing software loops.",
-    "story5_summary": "ZRuby is an experimental project by Aaron Patterson implementing the Ruby programming language using Zig."
+    "story1_summary": "A security researcher publicly published an iOS zero-day vulnerability exploit after Apple failed to respond to the disclosure.",
+    "story2_summary": "Fibmalloc is introduced as a novel and extremely fast general-purpose memory allocator designed to outpace existing alternatives.",
+    "story3_summary": "OpenAI announced that ChatGPT users will now have shared usage limits across Chat, Work, and Codex features.",
+    "story4_summary": "Prominent Ruby developer tenderlove has released ZRuby, an experimental implementation of the Ruby programming language written in Zig.",
+    "story5_summary": "The article explores foundational concepts and practical design principles for building reliable, efficient feedback loops in software engineering."
 }
