@@ -195,7 +195,7 @@ def main():
     upload_blob_unless_exists(
         bucket_name=BUCKET_NAME,
         source_file_name='./output.json',
-        destination_blob_name=f'output_{stories_hash}.json'
+        destination_blob_name=f'summaries/output_{stories_hash}.json'
     )
 
     update_archived_story_ids(
